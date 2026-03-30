@@ -2,7 +2,7 @@ export type Language = 'en' | 'jp';
 
 export interface QuizQuestion {
   id: number;
-  category: 'Java' | 'SQL';
+  category: 'Vocabulary' | 'Grammar' | 'Kanji';
   question: {
     en: string;
     jp: string;
@@ -12,7 +12,7 @@ export interface QuizQuestion {
     jp: string[];
   };
   correctIndex: number;
-  tip: {
+  explanation: {
     en: string;
     jp: string;
   };

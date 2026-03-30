@@ -39,3 +39,42 @@ export async function getInterviewFeedback(userMessage: string, history: ChatMes
     return "Error connecting to AI Sensei. Please check your API key.";
   }
 }
+
+export async function enrichTriviaQuestion(trivia: { question: string, correct_answer: string, incorrect_answers: string[] }) {
+  const model = "gemini-3-flash-preview";
+  
+  const prompt = `
+    I have a technical trivia question in English. 
+    Please translate it to Japanese (N5/N4 level) with furigana in parentheses for kanji.
+    Also, generate a "Japanese Business Tip" related to the topic of the question.
+    
+    Question: ${trivia.question}
+    Correct Answer: ${trivia.correct_answer}
+    Incorrect Answers: ${trivia.incorrect_answers.join(', ')}
+    
+    Return a JSON object with this structure:
+    {
+      "question_jp": "Japanese translation with furigana",
+      "options_jp": ["Option 1 JP", "Option 2 JP", ...],
+      "tip_en": "English business tip",
+      "tip_jp": "Japanese business tip with furigana"
+    }
+    
+    Ensure the order of options_jp matches the order of options provided (Correct Answer first, then Incorrect Answers).
+  `;
+
+  try {
+    const response = await ai.models.generateContent({
+      model,
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      config: {
+        responseMimeType: "application/json"
+      }
+    });
+
+    return JSON.parse(response.text || "{}");
+  } catch (error) {
+    console.error("Enrichment Error:", error);
+    return null;
+  }
+}

@@ -42,6 +42,9 @@ const FuriganaText: React.FC<{ text: string }> = ({ text }) => {
 export default function App() {
   const [lang, setLang] = useState<Language>('en');
   const [activeTab, setActiveTab] = useState<'quiz' | 'interview'>('quiz');
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [filteredQuestions, setFilteredQuestions] = useState<QuizQuestion[]>([]);
+  
   const [quizState, setQuizState] = useState({
     started: false,
     currentQuestion: 0,
@@ -66,7 +69,16 @@ export default function App() {
 
   const toggleLang = () => setLang(prev => prev === 'en' ? 'jp' : 'en');
 
-  const startQuiz = () => {
+  const startQuiz = (category: string | null) => {
+    const questions = category 
+      ? QUIZ_QUESTIONS.filter(q => q.category === category)
+      : QUIZ_QUESTIONS;
+    
+    // Shuffle questions
+    const shuffled = [...questions].sort(() => Math.random() - 0.5);
+    
+    setFilteredQuestions(shuffled);
+    setSelectedCategory(category);
     setQuizState({
       started: true,
       currentQuestion: 0,
@@ -80,7 +92,7 @@ export default function App() {
   const handleOptionSelect = (index: number) => {
     if (quizState.selectedOption !== null) return;
     
-    const isCorrect = index === QUIZ_QUESTIONS[quizState.currentQuestion].correctIndex;
+    const isCorrect = index === filteredQuestions[quizState.currentQuestion].correctIndex;
     setQuizState(prev => ({
       ...prev,
       selectedOption: index,
@@ -90,7 +102,7 @@ export default function App() {
   };
 
   const nextQuestion = () => {
-    if (quizState.currentQuestion < QUIZ_QUESTIONS.length - 1) {
+    if (quizState.currentQuestion < filteredQuestions.length - 1) {
       setQuizState(prev => ({
         ...prev,
         currentQuestion: prev.currentQuestion + 1,
@@ -195,44 +207,89 @@ export default function App() {
                   <div className="w-16 h-16 bg-tokyo-blue/20 rounded-full flex items-center justify-center mx-auto">
                     <Trophy className="text-tokyo-blue w-8 h-8" />
                   </div>
-                  <div className="space-y-2">
-                    <h3 className="text-xl font-bold text-white">Ready for Placement?</h3>
-                    <p className="text-slate-400 text-sm">Test your Java and SQL knowledge with Japanese context.</p>
+                  <div className="space-y-4">
+                    <h3 className="text-xl font-bold text-white">
+                      <FuriganaText text={strings.selectCategory} />
+                    </h3>
+                    <div className="grid grid-cols-1 gap-3">
+                      <button
+                        onClick={() => startQuiz(null)}
+                        className="p-4 bg-tokyo-bg border border-white/10 rounded-xl text-white hover:border-tokyo-violet transition-all text-left flex justify-between items-center"
+                      >
+                        <FuriganaText text={strings.all} />
+                        <ChevronRight className="w-4 h-4 text-tokyo-neon" />
+                      </button>
+                      <button
+                        onClick={() => startQuiz('Vocabulary')}
+                        className="p-4 bg-tokyo-bg border border-white/10 rounded-xl text-white hover:border-tokyo-violet transition-all text-left flex justify-between items-center"
+                      >
+                        <FuriganaText text={strings.vocabulary} />
+                        <ChevronRight className="w-4 h-4 text-tokyo-neon" />
+                      </button>
+                      <button
+                        onClick={() => startQuiz('Grammar')}
+                        className="p-4 bg-tokyo-bg border border-white/10 rounded-xl text-white hover:border-tokyo-violet transition-all text-left flex justify-between items-center"
+                      >
+                        <FuriganaText text={strings.grammar} />
+                        <ChevronRight className="w-4 h-4 text-tokyo-neon" />
+                      </button>
+                      <button
+                        onClick={() => startQuiz('Kanji')}
+                        className="p-4 bg-tokyo-bg border border-white/10 rounded-xl text-white hover:border-tokyo-violet transition-all text-left flex justify-between items-center"
+                      >
+                        <FuriganaText text={strings.kanji} />
+                        <ChevronRight className="w-4 h-4 text-tokyo-neon" />
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    onClick={startQuiz}
-                    className="w-full py-3 bg-tokyo-violet hover:bg-tokyo-violet/90 text-white font-bold rounded-xl transition-all neon-glow"
-                  >
-                    <FuriganaText text={strings.startQuiz} />
-                  </button>
                 </div>
               ) : quizState.showResult ? (
                 <div className="glass-card p-8 text-center space-y-6">
                   <h3 className="text-2xl font-bold text-white">{strings.score}</h3>
                   <div className="text-6xl font-black text-tokyo-violet">
-                    {quizState.score} / {QUIZ_QUESTIONS.length}
+                    {quizState.score} / {filteredQuestions.length}
                   </div>
                   <button
-                    onClick={startQuiz}
+                    onClick={() => setQuizState(prev => ({ ...prev, started: false }))}
                     className="w-full py-3 border border-tokyo-violet text-tokyo-neon font-bold rounded-xl hover:bg-tokyo-violet/10 transition-all"
                   >
-                    Try Again
+                    Back to Categories
                   </button>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center text-xs font-bold text-tokyo-neon uppercase tracking-widest">
-                    <span>{QUIZ_QUESTIONS[quizState.currentQuestion].category}</span>
-                    <span>Question {quizState.currentQuestion + 1} / {QUIZ_QUESTIONS.length}</span>
+                  <div className="flex justify-between items-end text-[10px] font-bold text-tokyo-neon uppercase tracking-widest">
+                    <div className="space-y-1">
+                      <span className="block opacity-60">{filteredQuestions[quizState.currentQuestion].category}</span>
+                      <span className="text-white">Question {quizState.currentQuestion + 1} / {filteredQuestions.length}</span>
+                    </div>
+                    <div className="flex flex-col items-end space-y-1">
+                      <span className="opacity-60">Success Rate</span>
+                      <span className="text-tokyo-blue">{quizState.score} / {filteredQuestions.length}</span>
+                    </div>
+                  </div>
+
+                  {/* Progress Bar Container */}
+                  <div className="relative h-2 w-full bg-tokyo-card rounded-full overflow-hidden border border-white/5">
+                    {/* Background Track */}
+                    <div className="absolute inset-0 bg-white/5" />
+                    
+                    {/* Progress Fill */}
+                    <motion.div 
+                      initial={{ width: 0 }}
+                      animate={{ width: `${((quizState.currentQuestion + 1) / filteredQuestions.length) * 100}%` }}
+                      transition={{ duration: 0.5, ease: "circOut" }}
+                      className="absolute inset-y-0 left-0 bg-gradient-to-r from-tokyo-violet to-tokyo-blue shadow-[0_0_8px_rgba(139,92,246,0.4)]"
+                    />
                   </div>
                   
                   <div className="glass-card p-6 space-y-6">
                     <h3 className="text-lg font-semibold text-white leading-relaxed">
-                      <FuriganaText text={QUIZ_QUESTIONS[quizState.currentQuestion].question[lang]} />
+                      <FuriganaText text={filteredQuestions[quizState.currentQuestion].question[lang]} />
                     </h3>
 
                     <div className="space-y-3">
-                      {QUIZ_QUESTIONS[quizState.currentQuestion].options[lang].map((option, idx) => (
+                      {filteredQuestions[quizState.currentQuestion].options[lang].map((option, idx) => (
                         <button
                           key={idx}
                           onClick={() => handleOptionSelect(idx)}
@@ -242,7 +299,7 @@ export default function App() {
                               ? quizState.isCorrect 
                                 ? 'bg-green-500/20 border-green-500 text-green-400' 
                                 : 'bg-red-500/20 border-red-500 text-red-400'
-                              : quizState.selectedOption !== null && idx === QUIZ_QUESTIONS[quizState.currentQuestion].correctIndex
+                              : quizState.selectedOption !== null && idx === filteredQuestions[quizState.currentQuestion].correctIndex
                                 ? 'bg-green-500/20 border-green-500 text-green-400'
                                 : 'bg-tokyo-bg border-white/10 text-slate-300 hover:border-tokyo-violet/50'
                           }`}
@@ -260,16 +317,16 @@ export default function App() {
                       >
                         <div className="flex items-center gap-2 text-tokyo-blue font-bold text-sm">
                           <Lightbulb className="w-4 h-4" />
-                          <FuriganaText text={strings.businessTip} />
+                          <FuriganaText text={strings.explanation} />
                         </div>
                         <p className="text-sm text-slate-300 italic">
-                          <FuriganaText text={QUIZ_QUESTIONS[quizState.currentQuestion].tip[lang]} />
+                          <FuriganaText text={filteredQuestions[quizState.currentQuestion].explanation[lang]} />
                         </p>
                         <button
                           onClick={nextQuestion}
                           className="mt-4 w-full py-2 bg-tokyo-blue text-white font-bold rounded-lg flex items-center justify-center gap-2"
                         >
-                          {quizState.currentQuestion < QUIZ_QUESTIONS.length - 1 ? strings.next : strings.finish}
+                          {quizState.currentQuestion < filteredQuestions.length - 1 ? strings.next : strings.finish}
                           <ChevronRight className="w-4 h-4" />
                         </button>
                       </motion.div>
@@ -348,7 +405,7 @@ export default function App() {
 
       {/* Footer Info */}
       <footer className="p-4 text-center text-[10px] text-slate-500 uppercase tracking-widest">
-        SakuraTech Prep &copy; 2026 • Built for Global IT Careers
+        NihonNode Prep &copy; 2026 • Built for Global IT Careers
       </footer>
     </div>
   );
