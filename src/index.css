@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-tokyo-bg: #0a0a12;
+  --color-tokyo-card: #161625;
+  --color-tokyo-violet: #8b5cf6;
+  --color-tokyo-blue: #3b82f6;
+  --color-tokyo-neon: #a78bfa;
+  
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-tokyo-bg text-slate-200 font-sans antialiased;
+  }
+
+  ruby rt {
+    @apply text-[0.6em] text-tokyo-neon opacity-80;
+  }
+}
+
+.neon-glow {
+  box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+}
+
+.neon-border {
+  border: 1px solid rgba(139, 92, 246, 0.5);
+}
+
+.glass-card {
+  @apply bg-tokyo-card/80 backdrop-blur-md border border-white/10 rounded-xl;
+}
